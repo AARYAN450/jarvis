@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jarvis</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0c0c10;
+  --surface:rgba(255,255,255,0.04);
+  --border:rgba(255,255,255,0.08);
+  --border-hover:rgba(255,255,255,0.16);
+  --text:#f0ede8;
+  --muted:rgba(240,237,232,0.4);
+  --subtle:rgba(240,237,232,0.15);
+  --accent:#e8d5b0;
+  --accent2:#c9a96e;
+}
+html,body{
+  height:100%;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display',system-ui,sans-serif;
+  display:flex;align-items:center;justify-content:center;overflow:hidden;
+}
+body::before{
+  content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse at 50% 0%,rgba(193,127,62,0.08) 0%,transparent 60%);
+  pointer-events:none;
+}
+.wrap{
+  display:flex;flex-direction:column;align-items:center;
+  gap:28px;width:420px;padding:40px 32px;
+  background:rgba(255,255,255,0.02);
+  border:1px solid var(--border);
+  border-radius:28px;
+  backdrop-filter:blur(40px);
+  -webkit-backdrop-filter:blur(40px);
+  position:relative;z-index:1;
+}
+.wrap::before{
+  content:'';position:absolute;inset:0;border-radius:28px;
+  background:radial-gradient(ellipse at 50% 0%,rgba(212,169,106,0.06) 0%,transparent 60%);
+  pointer-events:none;
+}
+.wordmark{display:flex;flex-direction:column;align-items:center;gap:4px}
+.wordmark-name{font-size:11px;letter-spacing:0.4em;color:var(--accent2);font-weight:500;text-transform:uppercase}
+.wordmark-sub{font-size:11px;color:var(--subtle);letter-spacing:0.15em;font-weight:300}
+.blob-stage{position:relative;width:160px;height:160px;cursor:pointer;flex-shrink:0}
+.orbit{position:absolute;border-radius:50%;border:1px solid rgba(212,169,106,0.1);animation:orbitPulse 4s ease-in-out infinite}
+.orbit-1{inset:-20px;animation-delay:0s}
+.orbit-2{inset:-38px;animation-delay:0.8s;border-color:rgba(212,169,106,0.06)}
+.orbit-3{inset:-58px;animation-delay:1.6s;border-color:rgba(212,169,106,0.03)}
+@keyframes orbitPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.02);opacity:0.4}}
+.blob-svg{width:160px;height:160px;animation:blobSpin 18s linear infinite;filter:drop-shadow(0 8px 32px rgba(193,127,62,0.35)) drop-shadow(0 0 64px rgba(212,169,106,0.15))}
+.blob-shape{animation:blobMorph 9s ease-in-out infinite;transform-origin:50% 50%}
+@keyframes blobMorph{
+  0%  {d:path("M80,10 C110,8 145,25 150,55 C158,88 145,118 125,138 C105,158 72,162 50,150 C28,138 10,112 8,82 C6,52 20,22 45,12 C57,8 70,11 80,10Z")}
+  25% {d:path("M80,8 C115,6 152,30 154,65 C156,98 135,125 110,142 C85,160 48,158 28,140 C8,122 5,90 10,60 C15,30 38,15 60,9 C68,7 73,9 80,8Z")}
+  50% {d:path("M80,12 C108,10 148,32 152,62 C156,94 138,128 115,146 C92,164 55,162 32,146 C10,130 6,96 10,66 C14,36 35,12 58,10 C67,9 73,13 80,12Z")}
+  75% {d:path("M80,9 C112,7 150,28 153,60 C156,92 140,122 116,141 C92,160 52,160 30,142 C8,124 4,88 9,58 C14,28 40,14 64,9 C71,8 75,10 80,9Z")}
+  100%{d:path("M80,10 C110,8 145,25 150,55 C158,88 145,118 125,138 C105,158 72,162 50,150 C28,138 10,112 8,82 C6,52 20,22 45,12 C57,8 70,11 80,10Z")}
+}
+@keyframes blobSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.blob-stage:hover .blob-svg{filter:drop-shadow(0 8px 40px rgba(193,127,62,0.5)) drop-shadow(0 0 80px rgba(212,169,106,0.25));animation-duration:10s}
+.blob-stage.listening .blob-svg{filter:drop-shadow(0 8px 32px rgba(162,130,255,0.5)) drop-shadow(0 0 64px rgba(162,130,255,0.25));animation-duration:4s}
+.blob-stage.listening .blob-shape{animation-duration:2s}
+.blob-stage.listening #blobFill1{stop-color:#9b7eff}
+.blob-stage.listening #blobFill2{stop-color:#6b4fcc}
+.blob-stage.listening #blobFill3{stop-color:#3d2e8c}
+.blob-stage.processing .blob-svg{animation-duration:6s}
+.blob-stage.processing #blobFill1{stop-color:#e8b060}
+.blob-stage.processing #blobFill2{stop-color:#c47030}
+.blob-stage.processing #blobFill3{stop-color:#8b4010}
+.blob-icon{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:2}
+.blob-icon svg{width:28px;height:28px;opacity:0.9}
+.status-row{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:0.2em;color:var(--subtle);text-transform:uppercase;font-weight:400}
+.status-dot{width:5px;height:5px;border-radius:50%;background:var(--accent2);animation:dotPulse 2s ease-in-out infinite;flex-shrink:0}
+@keyframes dotPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.4;transform:scale(0.7)}}
+.log-card{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;min-height:56px;transition:border-color 0.3s}
+.log-cmd{font-size:11px;color:var(--subtle);letter-spacing:0.05em;margin-bottom:4px;display:none;align-items:center;gap:6px}
+.log-cmd::before{content:'›';color:var(--accent2);font-size:14px}
+.log-res{font-size:13px;color:var(--muted);line-height:1.5}
+.log-ok{color:#90d278!important}
+.log-err{color:#ff7070!important}
+.input-wrap{width:100%;display:flex;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;transition:border-color 0.2s}
+.input-wrap:focus-within{border-color:rgba(212,169,106,0.3)}
+.cmd-input{flex:1;background:transparent;border:none;outline:none;padding:12px 16px;color:var(--text);font-size:14px;font-family:inherit;caret-color:var(--accent2)}
+.cmd-input::placeholder{color:var(--subtle)}
+.exec-btn{background:transparent;border:none;border-left:1px solid var(--border);padding:0 18px;cursor:pointer;color:var(--accent2);font-size:12px;font-family:inherit;letter-spacing:0.1em;font-weight:500;transition:background 0.15s,color 0.15s;white-space:nowrap}
+.exec-btn:hover{background:rgba(212,169,106,0.08);color:var(--accent)}
+.quick-grid{width:100%;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.q{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 4px;font-size:11px;color:var(--muted);font-family:inherit;cursor:pointer;transition:all 0.15s;text-align:center;letter-spacing:0.02em}
+.q:hover{background:rgba(212,169,106,0.08);border-color:rgba(212,169,106,0.25);color:var(--accent)}
+.footer{display:flex;align-items:center;justify-content:space-between;width:100%}
+.time{font-size:11px;color:var(--subtle);letter-spacing:0.1em}
+.version{font-size:10px;color:rgba(240,237,232,0.1);letter-spacing:0.15em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="wordmark">
+    <div class="wordmark-name">Jarvis</div>
+    <div class="wordmark-sub">personal assistant</div>
+  </div>
+  <div class="blob-stage" id="blobStage" onclick="startVoice()" title="Click to speak">
+    <div class="orbit orbit-1"></div>
+    <div class="orbit orbit-2"></div>
+    <div class="orbit orbit-3"></div>
+    <svg class="blob-svg" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="blobGrad" cx="38%" cy="32%" r="68%">
+          <stop id="blobFill1" offset="0%" stop-color="#d4a96a"/>
+          <stop id="blobFill2" offset="55%" stop-color="#c17f3e"/>
+          <stop id="blobFill3" offset="100%" stop-color="#6b3a20"/>
+        </radialGradient>
+        <radialGradient id="blobSheen" cx="30%" cy="22%" r="40%">
+          <stop offset="0%" stop-color="rgba(255,248,235,0.22)"/>
+          <stop offset="100%" stop-color="rgba(255,248,235,0)"/>
+        </radialGradient>
+      </defs>
+      <path class="blob-shape" fill="url(#blobGrad)"/>
+      <path class="blob-shape" fill="url(#blobSheen)" style="animation-delay:-3s"/>
+    </svg>
+    <div class="blob-icon">
+      <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="11" y="3" width="6" height="13" rx="3" fill="rgba(255,248,235,0.9)"/>
+        <path d="M5 14a9 9 0 0 0 18 0" stroke="rgba(255,248,235,0.9)" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+        <line x1="14" y1="23" x2="14" y2="26" stroke="rgba(255,248,235,0.9)" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="10" y1="26" x2="18" y2="26" stroke="rgba(255,248,235,0.9)" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    </div>
+  </div>
+  <div class="status-row">
+    <div class="status-dot"></div>
+    <span id="statusTxt">awaiting command</span>
+  </div>
+  <div class="log-card">
+    <div class="log-cmd" id="logCmd"></div>
+    <div class="log-res" id="logRes">Systems nominal. Ready.</div>
+  </div>
+  <div class="input-wrap">
+    <input class="cmd-input" id="cmdIn" type="text" placeholder="open chrome · search for · lock…" autocomplete="off"/>
+    <button class="exec-btn" onclick="sendText()">Run ↵</button>
+  </div>
+  <div class="quick-grid">
+    <button class="q" onclick="run('open chrome')">Chrome</button>
+    <button class="q" onclick="run('open vscode')">VS Code</button>
+    <button class="q" onclick="run('open terminal')">Terminal</button>
+    <button class="q" onclick="run('open spotify')">Spotify</button>
+    <button class="q" onclick="run('open discord')">Discord</button>
+    <button class="q" onclick="run('open explorer')">Files</button>
+    <button class="q" onclick="run('open calculator')">Calc</button>
+    <button class="q" onclick="run('screenshot')">Capture</button>
+    <button class="q" onclick="run('lock')">Lock</button>
+    <button class="q" onclick="run('open task manager')">Tasks</button>
+  </div>
+  <div class="footer">
+    <div class="time" id="timeTxt"></div>
+    <div class="version">v1.0</div>
+  </div>
+</div>
+<script>
+function tick(){
+  const n=new Date();
+  document.getElementById('timeTxt').textContent=
+    n.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})
+    +' · '+n.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+}
+tick();setInterval(tick,1000);
+const blob=document.getElementById('blobStage');
+const statusTxt=document.getElementById('statusTxt');
+const logCmd=document.getElementById('logCmd');
+const logRes=document.getElementById('logRes');
+function setState(state,msg){blob.className='blob-stage'+(state?' '+state:'');statusTxt.textContent=msg}
+function showLog(cmd,res,ok){
+  logCmd.textContent=cmd;logCmd.style.display='flex';
+  logRes.textContent=res;logRes.className='log-res '+(ok?'log-ok':'log-err');
+}
+async function run(cmd){
+  setState('processing','processing...');
+  try{
+    const r=await fetch('/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:cmd})});
+    const d=await r.json();
+    showLog(cmd,d.message,d.status==='ok');
+    setState('','ready');setTimeout(()=>setState('','awaiting command'),3000);
+  }catch{
+    showLog(cmd,'Server offline — run main.py',false);setState('','error');
+  }
+}
+function sendText(){
+  const i=document.getElementById('cmdIn');const v=i.value.trim();if(!v)return;i.value='';run(v);
+}
+document.getElementById('cmdIn').addEventListener('keydown',e=>{if(e.key==='Enter')sendText()});
+async function startVoice(){
+  if(blob.classList.contains('listening'))return;
+  setState('listening','listening...');
+  try{
+    const r=await fetch('/listen',{method:'POST'});const d=await r.json();
+    if(d.status==='ok'&&d.text){run(d.text)}
+    else{showLog('voice',d.text,false);setState('','awaiting command')}
+  }catch{showLog('voice','Server offline — run main.py',false);setState('','error')}
+}
+</script>
+</body>
+</html>
